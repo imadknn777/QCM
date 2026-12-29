@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QCM : Infrastructure & Architectures SI (30 Questions)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 780px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.6rem; color: var(--accent); margin-bottom: 6px; }
+    header p { color: var(--muted); font-size: 0.95rem; }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--card);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    .question-text {
+      font-size: 1.18rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    button.opt {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 13px 16px;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button.opt:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #172554;
+    }
+    button.opt.correct {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--correct);
+      color: #bbf7d0;
+    }
+    button.opt.wrong {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--wrong);
+      color: #fecaca;
+    }
+    button.opt:disabled { cursor: default; }
+    .feedback {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      display: none;
+      background: #0f172a;
+      border-left: 4px solid var(--accent);
+    }
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .result { text-align: center; display: none; }
+    .score-big {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 12px 0;
+    }
+    .review-item {
+      text-align: left;
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      border-left: 4px solid var(--wrong);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>QCM : Infrastructure & Architectures SI</h1>
+      <p>30 questions de révision – OFPPT (Correction instantanée)</p>
+    </header>
+
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+    <div class="card" id="quiz-card">
+      <div class="meta">
+        <span id="q-counter">Question 1 / 30</span>
+        <span id="score-live">Score : 0</span>
+      </div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="actions">
+        <button class="btn-primary" id="next-btn" disabled>Suivant →</button>
+      </div>
+    </div>
+
+    <div class="card result" id="result-card">
+      <h2>Quiz terminé ! 🎉</h2>
+      <div class="score-big" id="final-score">0 / 30</div>
+      <p id="final-msg" style="color: var(--muted); margin-bottom: 18px;"></p>
+      <button class="btn-primary" onclick="restartQuiz()">Recommencer le QCM</button>
+      <div id="review-list" style="margin-top: 24px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        q: "1. Quelle est la formule fondamentale d'une infrastructure informatique ?",
+        opts: ["Logiciels + Utilisateurs = Infrastructure", "Matériel + Logiciels + Connexion entre eux = Infrastructure", "Serveurs + Imprimantes = Infrastructure", "Réseau + Cloud = Infrastructure"],
+        a: 1
+      },
+      {
+        q: "2. Quel élément fait partie des « Stations de travail » ?",
+        opts: ["Switch", "Serveur de fichiers", "Terminal de saisie", "Middleware"],
+        a: 2
+      },
+      {
+        q: "3. Parmi ces logiciels, lequel appartient à la catégorie « Logiciels de base » ?",
+        opts: ["SGBD (Base de données)", "Imprimante", "Routeur", "Câble réseau"],
+        a: 0
+      },
+      {
+        q: "4. Quels équipements sont considérés comme des équipements réseau ?",
+        opts: ["Scanner et imprimante", "Routeur, switch et câbles réseau", "Ordinateur portable et tablette", "Antivirus et OS"],
+        a: 1
+      },
+      {
+        q: "5. Qui supervise l'ensemble de l'infrastructure et prend les décisions ?",
+        opts: ["Chef de projet", "Administrateur systèmes/réseaux", "Ingénieur systèmes/réseaux", "Responsable informatique"],
+        a: 3
+      },
+      {
+        q: "6. Quel est le rôle principal du « Chef de projet » ?",
+        opts: ["Organiser les projets et coordonner les équipes", "Résoudre les pannes matérielles", "Installer les câbles réseau", "Développer le code PHP"],
+        a: 0
+      },
+      {
+        q: "7. Qui conçoit, installe et optimise le réseau ?",
+        opts: ["Responsable informatique", "Ingénieur systèmes/réseaux", "Utilisateur final", "Chef de projet"],
+        a: 1
+      },
+      {
+        q: "8. Qui assure la maintenance quotidienne et résout les problèmes techniques ?",
+        opts: ["Administrateur systèmes/réseaux", "Responsable informatique", "Chef de projet", "Client"],
+        a: 0
+      },
+      {
+        q: "9. Qu'est-ce qu'un serveur informatique ?",
+        opts: ["Un simple périphérique d'impression", "Une machine qui partage ses ressources avec d'autres machines sur le réseau", "Un logiciel antivirus", "Un écran tactile"],
+        a: 1
+      },
+      {
+        q: "10. Quel type de serveur stocke les fichiers et les données de l'entreprise ?",
+        opts: ["Serveur d'impression", "Serveur Web", "Serveur de données", "Serveur de messagerie"],
+        a: 2
+      },
+      {
+        q: "11. Quel serveur héberge les logiciels métiers ou Microsoft Office ?",
+        opts: ["Serveur d'applications", "Serveur de stockage", "Serveur Web", "Serveur d'impression"],
+        a: 0
+      },
+      {
+        q: "12. Quel serveur gère l'envoi et la réception des e-mails ?",
+        opts: ["Serveur Web", "Serveur de messagerie", "Serveur de données", "Serveur d'impression"],
+        a: 1
+      },
+      {
+        q: "13. Quel serveur permet d'imprimer depuis n'importe quel ordinateur du réseau ?",
+        opts: ["Serveur d'applications", "Serveur de stockage", "Serveur d'impression", "Serveur de données"],
+        a: 2
+      },
+      {
+        q: "14. Quel serveur permet de sauvegarder et partager de grands volumes de données ?",
+        opts: ["Serveur de stockage", "Serveur Web", "Serveur de messagerie", "Serveur d'impression"],
+        a: 0
+      },
+      {
+        q: "15. Quel est le principe de la virtualisation ?",
+        opts: ["Acheter un serveur pour chaque application", "Faire fonctionner plusieurs machines virtuelles sur une seule machine physique", "Supprimer les systèmes d'exploitation", "Remplacer le réseau par Internet"],
+        a: 1
+      },
+      {
+        q: "16. Lequel de ces logiciels est un logiciel de virtualisation ?",
+        opts: ["Excel", "VMware", "Gmail", "Apache"],
+        a: 1
+      },
+      {
+        q: "17. Quel n'est PAS un avantage de la virtualisation ?",
+        opts: ["Réduction des coûts", "Meilleure gestion", "Augmentation obligatoire du nombre de serveurs physiques", "Flexibilité et performance"],
+        a: 2
+      },
+      {
+        q: "18. Dans le Cloud Computing, que signifie IaaS ?",
+        opts: ["Internet-as-a-Service", "Infrastructure-as-a-Service", "Information-as-a-Service", "Interface-as-a-Service"],
+        a: 1
+      },
+      {
+        q: "19. Amazon EC2 est un exemple de quel modèle Cloud ?",
+        opts: ["IaaS", "PaaS", "SaaS", "Mainframe"],
+        a: 0
+      },
+      {
+        q: "20. Dans quel modèle Cloud développe-t-on une application sans gérer l'infrastructure (ex. Google App Engine) ?",
+        opts: ["IaaS", "PaaS", "SaaS", "On-Premise"],
+        a: 1
+      },
+      {
+        q: "21. Gmail et Google Drive sont des exemples de :",
+        opts: ["IaaS", "PaaS", "SaaS", "Hyperviseurs"],
+        a: 2
+      },
+      {
+        q: "22. Quelles sont les 3 couches d'une architecture SI ?",
+        opts: ["Réseau, Serveur, Client", "Présentation, Logique applicative, Gestion de données", "Matériel, Logiciel, Antivirus", "IaaS, PaaS, SaaS"],
+        a: 1
+      },
+      {
+        q: "23. Quelle couche s'occupe de vérifier un mot de passe ?",
+        opts: ["Présentation (IHM)", "Logique applicative", "Données", "Réseau"],
+        a: 1
+      },
+      {
+        q: "24. Quel est le rôle du « Middleware » (Intergiciel) ?",
+        opts: ["Afficher l'écran de connexion", "Faciliter l'échange entre les clients et les serveurs", "Remplacer la base de données", "Protéger contre les virus"],
+        a: 1
+      },
+      {
+        q: "25. Dans une architecture centralisée, où sont regroupées les 3 couches ?",
+        opts: ["Sur plusieurs petits services indépendants", "Sur une seule machine centrale (Mainframe)", "Sur des tablettes", "Sur le Cloud SaaS"],
+        a: 1
+      },
+      {
+        q: "26. Quel est l'inconvénient majeur de l'architecture Monolithique ?",
+        opts: ["Trop complexe à démarrer", "Un seul point de panne et difficile à faire évoluer", "Utilise trop d'API Gateways", "Impossible à déployer"],
+        a: 1
+      },
+      {
+        q: "27. Comment les utilisateurs communiquent-ils avec les différents services dans une architecture Microservices ?",
+        opts: ["Par un Mainframe", "Par une API Gateway", "Par un câble USB", "Par Excel"],
+        a: 1
+      },
+      {
+        q: "28. Quelle est l'ordre correct des 5 étapes de construction d'un SI ?",
+        opts: ["Conception → Existant → Besoins → Test → Déploiement", "Compréhension de l'existant → Besoins → Conception → Développement/Test → Déploiement", "Développement → Conception → Besoins → Déploiement → Existant", "Déploiement → Maintenance → Besoins → Conception → Test"],
+        a: 1
+      },
+      {
+        q: "29. Qu'est-ce qui est réalisé après le déploiement d'un SI ?",
+        opts: ["La compréhension de l'existant", "L'exploitation et la maintenance", "Le glossaire", "Le choix de l'architecture"],
+        a: 1
+      },
+      {
+        q: "30. Quel livrable contient la définition des termes techniques lors de l'analyse de l'existant ?",
+        opts: ["Bilan de l'existant", "Glossaire des termes utilisés", "API Gateway", "Dossier de déploiement"],
+        a: 1
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let wrongs = [];
+
+    const qText = document.getElementById('q-text');
+    const optionsEl = document.getElementById('options');
+    const feedbackEl = document.getElementById('feedback');
+    const nextBtn = document.getElementById('next-btn');
+    const qCounter = document.getElementById('q-counter');
+    const scoreLive = document.getElementById('score-live');
+    const progressEl = document.getElementById('progress');
+
+    function loadQuestion() {
+      const q = questions[current];
+      qCounter.textContent = `Question ${current + 1} / ${questions.length}`;
+      scoreLive.textContent = `Score : ${score}`;
+      progressEl.style.width = `${(current / questions.length) * 100}%`;
+      qText.textContent = q.q;
+      optionsEl.innerHTML = '';
+      feedbackEl.style.display = 'none';
+      nextBtn.disabled = true;
+      nextBtn.textContent = current === questions.length - 1 ? 'Voir le résultat →' : 'Suivant →';
+
+      q.opts.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt';
+        btn.textContent = `${String.fromCharCode(65 + idx)}) ${opt}`;
+        btn.onclick = () => selectOption(idx, btn);
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function selectOption(idx, btn) {
+      const q = questions[current];
+      const allBtns = optionsEl.querySelectorAll('button.opt');
+      allBtns.forEach(b => b.disabled = true);
+
+      if (idx === q.a) {
+        btn.classList.add('correct');
+        score++;
+        scoreLive.textContent = `Score : ${score}`;
+        feedbackEl.style.borderLeftColor = 'var(--correct)';
+        feedbackEl.textContent = '✅ Bonne réponse !';
+      } else {
+        btn.classList.add('wrong');
+        allBtns[q.a].classList.add('correct');
+        feedbackEl.style.borderLeftColor = 'var(--wrong)';
+        feedbackEl.textContent = `❌ Mauvaise réponse. La bonne réponse est : ${q.opts[q.a]}`;
+        wrongs.push({ q: q.q, your: q.opts[idx], correct: q.opts[q.a] });
+      }
+      feedbackEl.style.display = 'block';
+      nextBtn.disabled = false;
+    }
+
+    nextBtn.onclick = () => {
+      current++;
+      if (current < questions.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    };
+
+    function showResult() {
+      progressEl.style.width = '100%';
+      document.getElementById('quiz-card').style.display = 'none';
+      document.getElementById('result-card').style.display = 'block';
+      document.getElementById('final-score').textContent = `${score} / ${questions.length}`;
+      const pct = Math.round((score / questions.length) * 100);
+      document.getElementById('final-msg').textContent =
+        pct >= 80 ? 'Excellent travail ! Tu maîtrises très bien le cours 🔥' :
+        pct >= 50 ? 'Pas mal ! Révise les questions ratées ci-dessous.' :
+        'Courage ! Relis le résumé et retente le QCM.';
+
+      const reviewList = document.getElementById('review-list');
+      reviewList.innerHTML = wrongs.length ? '<h3>À revoir :</h3>' : '<p style="color:var(--correct)">Aucune erreur ! 100% parfait !</p>';
+      wrongs.forEach(w => {
+        const div = document.createElement('div');
+        div.className = 'review-item';
+        div.innerHTML = `<strong>${w.q}</strong><br><span style="color:#fca5a5">Ta réponse : ${w.your}</span><br><span style="color:#86efac">Bonne réponse : ${w.correct}</span>`;
+        reviewList.appendChild(div);
+      });
+    }
+
+    function restartQuiz() {
+      current = 0; score = 0; wrongs = [];
+      document.getElementById('result-card').style.display = 'none';
+      document.getElementById('quiz-card').style.display = 'block';
+      loadQuestion();
+    }
+
+    loadQuestion();
+  </script>
+</body>
+</html>
